@@ -28,7 +28,8 @@
         </div>
         <div class="topbar-actions">
           <span id="save-status" class="status-pill" data-state="idle">加载中...</span>
-          <button id="btn-add-custom" type="button" class="btn btn-primary">+ 其他 / 自定义模型</button>
+          <button id="btn-refresh" type="button" class="btn btn-ghost btn-sm" title="重新从共享配置读取最新勾选状态">↻ 刷新</button>
+          <button id="btn-add-custom" type="button" class="btn btn-ghost btn-sm">+ 手动填其他</button>
         </div>
       </div>
 
@@ -67,6 +68,37 @@
         </div>
       </div>
     </header>
+
+    <section class="ai-assist-card" aria-label="语音或自然语言让 AI 自动勾选模型">
+      <div class="ai-assist-head">
+        <div class="ai-assist-title-wrap">
+          <span class="ai-spark" aria-hidden="true">✦</span>
+          <span class="ai-assist-title">不知道怎么选 / 其他模型？直接说或打字让 AI 帮你自动勾选</span>
+        </div>
+        <span id="ai-mode-hint" class="ai-mode-hint">支持语音与自然语言</span>
+      </div>
+      <div class="ai-input-row">
+        <input
+          id="ai-query-input"
+          type="text"
+          class="ai-query-input"
+          placeholder="例如：“我用的是 Codex 软件里的模型，但我不知道该怎么选” 或 “添加 GPT-6.3”..."
+          autocomplete="off"
+        />
+        <button id="btn-voice" type="button" class="btn btn-voice" title="点击开始中文语音输入">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="2" width="6" height="11" rx="3"></rect>
+            <path d="M5 10a7 7 0 0 0 14 0"></path>
+            <line x1="12" y1="17" x2="12" y2="21"></line>
+            <line x1="8" y1="21" x2="16" y2="21"></line>
+          </svg>
+          <span id="btn-voice-label">语音</span>
+        </button>
+        <button id="btn-ai-assist" type="button" class="btn btn-primary">让 AI 帮我选</button>
+        <button id="btn-ai-local-preview" type="button" class="btn btn-ghost btn-sm" hidden>快速识别</button>
+      </div>
+      <div id="ai-feedback" class="ai-feedback" hidden></div>
+    </section>
 
     <main id="family-list" class="family-list" aria-live="polite">
       <div class="loading-box">正在加载模型目录与配置...</div>

@@ -11,6 +11,8 @@ import {
   saveUserState,
   addCustomModel,
   deleteCustomModel,
+  applyModelSelections,
+  inferSelectionsFromNaturalLanguage,
   buildResolvedProfile,
 } from '../shared/store.mjs';
 import { ensureBrowserBridge, closeBrowserBridge } from '../server/browser-bridge.mjs';
@@ -78,7 +80,24 @@ async function run() {
 
     const delRes = deleteCustomModel(added.id);
     assert.equal(delRes.removed, true);
-    console.log('   OK: store persistence, collapse memory, custom model, reasoning toggle passed.');
+
+    const inferred = inferSelectionsFromNaturalLanguage(
+      '我用的是 Codex 软件里的模型，但我不知道该怎么选，只有这个，顺便加上 GPT-6.3',
+    );
+    assert.equal(inferred.matched, true);
+    assert.ok(inferred.proposed.enableModelIds.includes('gpt-5.3-codex'));
+    assert.deepEqual(inferred.proposed.platforms, ['Codex']);
+    assert.equal(inferred.proposed.collapseOtherFamilies, true);
+    assert.ok(inferred.proposed.customModels.some((m) => m.name === 'GPT-6.3'));
+
+    const applied = applyModelSelections({
+      ...inferred.proposed,
+      replaceAll: true,
+    });
+    assert.ok(applied.summary.enabledIds.includes('gpt-5.3-codex'));
+    assert.ok(applied.summary.addedCustomNames.includes('GPT-6.3'));
+    assert.equal(applied.state.collapsedFamilies.anthropic, true);
+    console.log('   OK: store persistence, collapse memory, natural-language match & AI auto-apply passed.');
 
     console.log('2) Testing Codex/generic browser bridge HTTP API...');
     const bridge = await ensureBrowserBridge({ openBrowser: false, idleTimeoutMs: 60000 });
@@ -112,8 +131,27 @@ async function run() {
 
     const pingRes = await fetch(`${bridge.url}api/ping`, { method: 'POST' });
     assert.equal(pingRes.status, 200);
+
+    const matchRes = await fetch(`${bridge.url}api/smart-match`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: '我用的是 Codex 软件里的模型，但我不知道该怎么选' }),
+    });
+    assert.equal(matchRes.status, 200);
+    const matchJson = await matchRes.json();
+    assert.equal(matchJson.matched, true);
+    assert.ok(matchJson.proposed.enableModelIds.includes('gpt-5.3-codex'));
+
+    const applyHttpRes = await fetch(`${bridge.url}api/apply-selections`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ selections: matchJson.proposed }),
+    });
+    assert.equal(applyHttpRes.status, 200);
+    const applyHttpJson = await applyHttpRes.json();
+    assert.equal(applyHttpJson.ok, true);
     closeBrowserBridge();
-    console.log('   OK: browser bridge HTML & REST persistence passed.');
+    console.log('   OK: browser bridge HTML, smart-match & REST persistence passed.');
 
     console.log('3) Testing real MCP Server over stdio (Antigravity MCP App + tools)...');
     const transport = new StdioClientTransport({
@@ -133,10 +171,14 @@ async function run() {
       'open_model_settings',
       'get_model_profile',
       'list_catalog_summary',
+      'apply_model_selections',
       'app_load_state',
       'app_save_state',
       'app_add_custom_model',
       'app_delete_custom_model',
+      'app_smart_match',
+      'app_apply_selections',
+      'app_open_browser_voice',
     ]) {
       assert.ok(toolNames.includes(expected), `Missing MCP tool: ${expected}`);
     }
@@ -170,15 +212,30 @@ async function run() {
     assert.ok(openCall.structuredContent?.catalog, 'open_model_settings should return catalog');
     assert.ok(openCall.structuredContent?.state, 'open_model_settings should return state');
 
+    const applyToolCall = await client.callTool({
+      name: 'apply_model_selections',
+      arguments: {
+        enableModelIds: ['gpt-5.3-codex', 'gpt-5.4'],
+        platforms: ['Codex'],
+        collapseOtherFamilies: true,
+      },
+    });
+    assert.ok(applyToolCall.structuredContent?.summary?.enabledIds?.includes('gpt-5.3-codex'));
+
     const profileCall = await client.callTool({
       name: 'get_model_profile',
       arguments: {},
     });
     assert.equal(profileCall.structuredContent?.hasOwnedModels, true);
-    assert.equal(profileCall.structuredContent?.ownedCount, 2);
     assert.ok(
       profileCall.structuredContent?.ownedModels.some((m) => m.name === 'GPT-6.3'),
       'MCP server should see custom model written via browser bridge (shared config!)',
+    );
+    assert.ok(
+      profileCall.structuredContent?.ownedModels.some(
+        (m) => m.id === 'gpt-5.3-codex' && m.platforms.includes('Codex'),
+      ),
+      'MCP server should see models enabled by apply_model_selections',
     );
 
     await client.close();

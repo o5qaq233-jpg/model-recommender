@@ -9,6 +9,8 @@ import {
   saveUserState,
   addCustomModel,
   deleteCustomModel,
+  applyModelSelections,
+  inferSelectionsFromNaturalLanguage,
   getConfigPath,
 } from '../shared/store.mjs';
 
@@ -143,6 +145,25 @@ export async function ensureBrowserBridge({ openBrowser = false, idleTimeoutMs =
           ok: true,
           state,
           removed,
+          configPath: getConfigPath(),
+        });
+        return;
+      }
+
+      if (req.method === 'POST' && pathname === '/api/smart-match') {
+        const body = await readJsonBody(req);
+        const result = inferSelectionsFromNaturalLanguage(body?.query || '');
+        sendJson(res, 200, { ok: true, ...result });
+        return;
+      }
+
+      if (req.method === 'POST' && pathname === '/api/apply-selections') {
+        const body = await readJsonBody(req);
+        const applied = applyModelSelections(body?.selections || body || {});
+        sendJson(res, 200, {
+          ok: true,
+          state: applied.state,
+          summary: applied.summary,
           configPath: getConfigPath(),
         });
         return;

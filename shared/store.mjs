@@ -241,6 +241,402 @@ export function deleteCustomModel(modelId) {
   return { state: saved, removed: state.customModels.length < before };
 }
 
+export function applyModelSelections(input = {}) {
+  const catalog = loadCatalog();
+  const state = loadUserState();
+
+  const modelToFamily = new Map();
+  for (const fam of catalog.families) {
+    for (const s of fam.series) {
+      for (const m of s.models) {
+        modelToFamily.set(m.id, fam.id);
+      }
+    }
+  }
+
+  if (input.replaceAll === true) {
+    for (const entry of Object.values(state.ownedModels)) {
+      entry.enabled = false;
+    }
+    for (const cm of state.customModels) {
+      cm.enabled = false;
+    }
+  }
+
+  if (typeof input.distinguishReasoning === 'boolean') {
+    state.settings.distinguishReasoning = input.distinguishReasoning;
+  }
+
+  if (
+    input.preference === 'balanced' ||
+    input.preference === 'quality' ||
+    input.preference === 'economy'
+  ) {
+    state.settings.preference = input.preference;
+  }
+
+  const incomingPlatforms = sanitizeStringArray(input.platforms, 10);
+  const incomingReasoning = sanitizeStringArray(input.reasoningLevels, 10);
+  const incomingNote =
+    typeof input.note === 'string' ? input.note.trim().slice(0, 240) : '';
+
+  const enabledIds = [];
+  const disabledIds = [];
+  const unknownModelIds = [];
+  const addedCustomNames = [];
+
+  for (const rawId of sanitizeStringArray(input.enableModelIds, 60)) {
+    const famId = modelToFamily.get(rawId);
+    if (!famId) {
+      unknownModelIds.push(rawId);
+      continue;
+    }
+    const existing = state.ownedModels[rawId] || {
+      enabled: false,
+      platforms: [],
+      reasoningLevels: [],
+      note: '',
+    };
+    existing.enabled = true;
+    if (incomingPlatforms.length > 0) {
+      existing.platforms = sanitizeStringArray(
+        [...existing.platforms, ...incomingPlatforms],
+        10,
+      );
+    }
+    if (incomingReasoning.length > 0) {
+      existing.reasoningLevels = incomingReasoning;
+    }
+    if (incomingNote) {
+      existing.note = incomingNote;
+    }
+    state.ownedModels[rawId] = existing;
+    state.collapsedFamilies[famId] = false;
+    enabledIds.push(rawId);
+  }
+
+  for (const rawId of sanitizeStringArray(input.disableModelIds, 60)) {
+    if (state.ownedModels[rawId]) {
+      state.ownedModels[rawId].enabled = false;
+      disabledIds.push(rawId);
+    }
+  }
+
+  if (Array.isArray(input.customModels)) {
+    for (const cmInput of input.customModels) {
+      const name = typeof cmInput?.name === 'string' ? cmInput.name.trim() : '';
+      if (!name) continue;
+      const familyId =
+        typeof cmInput?.familyId === 'string' && cmInput.familyId.trim()
+          ? cmInput.familyId.trim()
+          : 'other';
+      const matchedFam = catalog.families.find((f) => f.id === familyId);
+      const familyName =
+        typeof cmInput?.familyName === 'string' && cmInput.familyName.trim()
+          ? cmInput.familyName.trim()
+          : matchedFam
+            ? matchedFam.name
+            : familyId === 'other'
+              ? '其他 / 自定义模型'
+              : familyId;
+
+      const existingCustom = state.customModels.find(
+        (m) =>
+          m.name.toLowerCase() === name.toLowerCase() &&
+          m.familyId.toLowerCase() === familyId.toLowerCase(),
+      );
+      const mergedPlatforms = sanitizeStringArray(
+        [...(cmInput.platforms || []), ...incomingPlatforms],
+        10,
+      );
+      const supportedReasoning = sanitizeStringArray(
+        cmInput.supportedReasoning ?? cmInput.reasoningLevels ?? incomingReasoning,
+        10,
+      );
+
+      if (existingCustom) {
+        existingCustom.enabled = true;
+        if (mergedPlatforms.length > 0) {
+          existingCustom.platforms = sanitizeStringArray(
+            [...existingCustom.platforms, ...mergedPlatforms],
+            10,
+          );
+        }
+        if (supportedReasoning.length > 0) {
+          existingCustom.supportedReasoning = supportedReasoning;
+          existingCustom.reasoningLevels = supportedReasoning;
+        }
+        if (Array.isArray(cmInput.tags) && cmInput.tags.length > 0) {
+          existingCustom.tags = sanitizeStringArray(
+            [...existingCustom.tags, ...cmInput.tags],
+            12,
+          );
+        }
+        if (typeof cmInput.note === 'string' && cmInput.note.trim()) {
+          existingCustom.note = cmInput.note.trim().slice(0, 240);
+        }
+      } else {
+        state.customModels.push({
+          id: `custom-${crypto.randomBytes(4).toString('hex')}`,
+          name: name.slice(0, 120),
+          familyId,
+          familyName: familyName.slice(0, 80),
+          seriesName:
+            typeof cmInput?.seriesName === 'string' && cmInput.seriesName.trim()
+              ? cmInput.seriesName.trim().slice(0, 60)
+              : '自定义模型',
+          enabled: true,
+          platforms: mergedPlatforms,
+          supportedReasoning,
+          reasoningLevels: supportedReasoning,
+          tags: sanitizeStringArray(cmInput.tags, 12),
+          note:
+            typeof cmInput?.note === 'string'
+              ? cmInput.note.trim().slice(0, 240)
+              : incomingNote,
+        });
+      }
+      state.collapsedFamilies[familyId] = false;
+      addedCustomNames.push(name);
+    }
+  }
+
+  if (input.collapseOtherFamilies === true) {
+    const ownedFamilyIds = new Set();
+    for (const [modelId, entry] of Object.entries(state.ownedModels)) {
+      if (entry?.enabled && modelToFamily.has(modelId)) {
+        ownedFamilyIds.add(modelToFamily.get(modelId));
+      }
+    }
+    for (const cm of state.customModels) {
+      if (cm.enabled !== false) ownedFamilyIds.add(cm.familyId);
+    }
+    for (const fam of catalog.families) {
+      if (!ownedFamilyIds.has(fam.id)) {
+        state.collapsedFamilies[fam.id] = true;
+      }
+    }
+  }
+
+  const saved = saveUserState(state);
+  const profile = buildResolvedProfile(catalog, saved);
+
+  return {
+    state: saved,
+    profile,
+    summary: {
+      enabledIds,
+      addedCustomNames,
+      disabledIds,
+      unknownModelIds,
+      totalOwned: profile.ownedCount,
+    },
+  };
+}
+
+export function inferSelectionsFromNaturalLanguage(rawQuery, catalog = loadCatalog()) {
+  const query = typeof rawQuery === 'string' ? rawQuery.trim() : '';
+  if (!query) {
+    return {
+      matched: false,
+      confidence: 'low',
+      explanation: '请输入你的使用情况，例如“我用的是 Codex 软件里的模型，不知道怎么选”或“帮我加上 GPT-6.3”。',
+      proposed: null,
+      previewModels: [],
+      suggestedPromptForAi: '',
+    };
+  }
+
+  const lower = query.toLowerCase();
+  const enableSet = new Set();
+  const platformSet = new Set();
+  const customModels = [];
+  const reasons = [];
+
+  const allPresetModels = [];
+  for (const fam of catalog.families) {
+    for (const s of fam.series) {
+      for (const m of s.models) {
+        allPresetModels.push({ ...m, familyId: fam.id, familyName: fam.name });
+      }
+    }
+  }
+
+  const isNegated = (keywordPattern) => {
+    const re = new RegExp(`(?:没有|没买|不用|不需要|不包含|不看|没开)[^，。,.；;!！]{0,10}${keywordPattern}`, 'i');
+    return re.test(query);
+  };
+
+  // 1. Direct preset model name/id match
+  for (const m of allPresetModels) {
+    const idNorm = m.id.toLowerCase();
+    const nameNorm = m.name.toLowerCase();
+    if (lower.includes(idNorm) || lower.includes(nameNorm)) {
+      enableSet.add(m.id);
+    }
+  }
+
+  // 2. Platform / software / family heuristics
+  if (/\bcodex\b|codex\s*软件/i.test(query) && !isNegated('codex')) {
+    enableSet.add('gpt-5.3-codex');
+    enableSet.add('gpt-5.3-codex-spark');
+    enableSet.add('gpt-5.4');
+    platformSet.add('Codex');
+    reasons.push('检测到你在 Codex 中使用：推荐勾选 GPT-5.3-Codex、GPT-5.3-Codex-Spark 与 GPT-5.4，并打上 Codex 入口标签');
+  }
+
+  if (/\bantigravity\b|反重力|\bagy\b/i.test(query) && !isNegated('(?:antigravity|反重力)')) {
+    enableSet.add('gemini-3.1-pro');
+    enableSet.add('gemini-3-flash');
+    enableSet.add('claude-sonnet-4.6');
+    enableSet.add('claude-opus-4.6');
+    platformSet.add('Antigravity');
+    reasons.push('检测到你在 Antigravity 中使用：推荐勾选常用 Gemini 3.1 Pro / Flash 与 Claude 4.6 主力档，并打上 Antigravity 标签');
+  }
+
+  if (/\bchatgpt\b|\bopenai\b/i.test(query) && !isNegated('(?:chatgpt|openai)')) {
+    enableSet.add('gpt-5.4');
+    enableSet.add('gpt-5-mini');
+    enableSet.add('o3');
+    platformSet.add(/\bapi\b/i.test(query) ? '官方 API' : 'Web 网页');
+    reasons.push('检测到 OpenAI / ChatGPT：匹配 GPT-5.4、GPT-5 mini 与 o3');
+  }
+
+  if (/\bclaude\b|\banthropic\b/i.test(query) && !isNegated('(?:claude|anthropic)')) {
+    enableSet.add('claude-sonnet-4.6');
+    enableSet.add('claude-opus-4.6');
+    enableSet.add('claude-haiku-4.5');
+    if (/\bapi\b/i.test(query)) platformSet.add('官方 API');
+    reasons.push('检测到 Claude：匹配 Sonnet 4.6、Opus 4.6 与 Haiku 4.5');
+  }
+
+  if (/\bgemini\b|google\s*ai|ai\s*studio/i.test(query) && !isNegated('(?:gemini|google)')) {
+    enableSet.add('gemini-3.1-pro');
+    enableSet.add('gemini-3-flash');
+    if (/\bapi\b|studio/i.test(query)) platformSet.add('官方 API');
+    reasons.push('检测到 Gemini：匹配 Gemini 3.1 Pro 与 Gemini 3 Flash');
+  }
+
+  if (/\bdeepseek\b|深度求索/i.test(query) && !isNegated('(?:deepseek|深度求索)')) {
+    enableSet.add('deepseek-r1');
+    enableSet.add('deepseek-v3.2');
+    if (/\bapi\b/i.test(query)) platformSet.add('官方 API');
+    reasons.push('检测到 DeepSeek：匹配 DeepSeek-R1 与 DeepSeek-V3.2');
+  }
+
+  if (/\bqwen\b|通义|千问/i.test(query) && !isNegated('(?:qwen|通义|千问)')) {
+    enableSet.add('qwen3-max');
+    enableSet.add('qwen3-coder-plus');
+    enableSet.add('qwen3-flash');
+    reasons.push('检测到通义千问 Qwen：匹配 Qwen3-Max、Qwen3-Coder-Plus 与 Qwen3-Flash');
+  }
+
+  if (/\bglm\b|智谱/i.test(query) && !isNegated('(?:glm|智谱)')) {
+    enableSet.add('glm-4.7');
+    enableSet.add('glm-4.5-air');
+    reasons.push('检测到智谱 GLM：匹配 GLM-4.7 与 GLM-4.5-Air');
+  }
+
+  if (/\bkimi\b|月之暗面|moonshot/i.test(query) && !isNegated('(?:kimi|月之暗面)')) {
+    enableSet.add('kimi-k2.5');
+    enableSet.add('kimi-k2');
+    reasons.push('检测到 Kimi：匹配 Kimi K2.5 与 Kimi K2');
+  }
+
+  if (/\bgrok\b|\bxai\b/i.test(query) && !isNegated('(?:grok|xai)')) {
+    enableSet.add('grok-4');
+    enableSet.add('grok-code-fast-1');
+    reasons.push('检测到 xAI Grok：匹配 Grok 4 与 Grok Code Fast 1');
+  }
+
+  if (/本地|ollama|lm\s*studio|vllm/i.test(query)) {
+    platformSet.add('本地部署');
+  }
+
+  // 3. Detect explicit versioned model names not yet in catalog (e.g. GPT-6.3, Claude 5, DeepSeek-V4)
+  const versionedRegex =
+    /\b(gpt|claude|gemini|deepseek|qwen|glm|kimi|grok|llama|mistral)[\s\-_]*([a-z]*\d+(?:\.\d+)*(?:[\-\s]*(?:codex|pro|flash|max|mini|nano|opus|sonnet|haiku|turbo|spark|coder|air|r\d|v\d))?)\b/gi;
+  let match;
+  while ((match = versionedRegex.exec(query)) !== null) {
+    const rawMention = match[0].trim();
+    const norm = rawMention.toLowerCase().replace(/[\s_]+/g, '-');
+    const alreadyPreset = allPresetModels.some(
+      (m) =>
+        m.id.toLowerCase() === norm ||
+        m.name.toLowerCase() === rawMention.toLowerCase() ||
+        m.name.toLowerCase().replace(/[\s_]+/g, '-') === norm,
+    );
+    if (!alreadyPreset) {
+      const prefix = match[1].toLowerCase();
+      const familyMap = {
+        gpt: 'openai',
+        claude: 'anthropic',
+        gemini: 'gemini',
+        deepseek: 'deepseek',
+        qwen: 'qwen',
+        glm: 'glm',
+        kimi: 'kimi',
+        grok: 'grok',
+      };
+      const familyId = familyMap[prefix] || 'other';
+      const famObj = catalog.families.find((f) => f.id === familyId);
+      if (!customModels.some((c) => c.name.toLowerCase() === rawMention.toLowerCase())) {
+        customModels.push({
+          name: rawMention,
+          familyId,
+          familyName: famObj ? famObj.name : '其他 / 自定义模型',
+          platforms: [...platformSet],
+          supportedReasoning: ['low', 'medium', 'high'],
+          tags: ['复杂编码', '架构规划'],
+          note: '通过语音/自然语言识别添加',
+        });
+        reasons.push(`预置目录中暂未收录「${rawMention}」，将作为自定义模型添加到 ${famObj ? famObj.name : '其他 / 自定义模型'}`);
+      }
+    }
+  }
+
+  const collapseOtherFamilies = /只有|只用|其他都没有|别的没有|其余没有|其他不用看/.test(query);
+
+  const previewModels = [
+    ...[...enableSet].map((id) => {
+      const found = allPresetModels.find((m) => m.id === id);
+      return {
+        id,
+        name: found ? found.name : id,
+        familyName: found ? found.familyName : '',
+        isCustom: false,
+      };
+    }),
+    ...customModels.map((c) => ({
+      id: '',
+      name: c.name,
+      familyName: c.familyName,
+      isCustom: true,
+    })),
+  ];
+
+  const matched = previewModels.length > 0;
+  const suggestedPromptForAi = `请使用 model-recommender 插件帮我自动识别并勾选我拥有的模型（调用 apply_model_selections 工具写入配置）。我的情况是：「${query}」`;
+
+  return {
+    matched,
+    confidence: matched ? (reasons.length > 0 ? 'high' : 'medium') : 'low',
+    explanation: matched
+      ? reasons.join('；') || `已从你的描述中识别出 ${previewModels.length} 个模型。`
+      : '未能直接从字面匹配到具体模型，你可以把下面这句话直接发给 Codex / Antigravity 对话里的 AI，让 AI 结合你的环境自动帮你选上，或点「手动填其他」录入。',
+    proposed: matched
+      ? {
+          enableModelIds: [...enableSet],
+          platforms: [...platformSet],
+          customModels,
+          collapseOtherFamilies,
+        }
+      : null,
+    previewModels,
+    suggestedPromptForAi,
+  };
+}
+
 export function buildResolvedProfile(catalog = loadCatalog(), state = loadUserState()) {
   const owned = [];
   const externalCandidates = [];

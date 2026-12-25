@@ -24,9 +24,14 @@ let state = null;
 let configPath = '';
 let transportMode = 'browser'; // 'mcp' | 'browser'
 let mcpApp = null;
+let canMessageHost = false;
 let searchQuery = '';
 let ownedOnly = false;
 let saveTimer = null;
+let syncPollTimer = null;
+let recognition = null;
+let isRecording = false;
+let lastSmartMatch = null;
 let modalSelectedPlatforms = new Set();
 let modalSelectedReasoning = new Set();
 let modalSelectedTags = new Set();
@@ -199,6 +204,16 @@ function renderHeaderControls() {
   $('config-path').textContent = configPath ? `共享配置：${configPath}` : '';
   $('mode-badge').textContent =
     transportMode === 'mcp' ? 'MCP App 原生模式' : '本地浏览器同步模式（Codex / 通用）';
+
+  const modeHint = $('ai-mode-hint');
+  const localPreviewBtn = $('btn-ai-local-preview');
+  if (transportMode === 'mcp' && canMessageHost) {
+    modeHint.textContent = '已连接当前对话 AI · 说完直接让 AI 自动勾选';
+    localPreviewBtn.hidden = false;
+  } else {
+    modeHint.textContent = '本地智能识别一键勾选 · 也可在 Codex/Antigravity 对话中直接让 AI 选';
+    localPreviewBtn.hidden = true;
+  }
 
   for (const btn of $('pref-segmented').querySelectorAll('.seg-btn')) {
     btn.classList.toggle('active', btn.dataset.pref === state.settings.preference);
@@ -393,7 +408,7 @@ function getTargetRecord(modelId, isCustom) {
   return ensureOwnedEntry(modelId);
 }
 
-function openCustomModal(preselectedFamilyId = 'other') {
+function openCustomModal(preselectedFamilyId = 'other', prefillName = '') {
   const select = $('cm-family');
   const options = [
     ...catalog.families.map((f) => `<option value="${escapeHtml(f.id)}">${escapeHtml(f.name)}</option>`),
@@ -405,7 +420,7 @@ function openCustomModal(preselectedFamilyId = 'other') {
     ? preselectedFamilyId
     : 'other';
 
-  $('cm-name').value = '';
+  $('cm-name').value = prefillName || '';
   $('cm-note').value = '';
   $('cm-custom-family').value = '';
   $('cm-custom-family-wrap').hidden = true;
@@ -535,7 +550,343 @@ async function removeCustomModel(modelId) {
   }
 }
 
+async function reloadStateFromServer(silent = false) {
+  try {
+    let payload;
+    if (transportMode === 'mcp' && mcpApp) {
+      const res = await mcpApp.callServerTool({
+        name: 'app_load_state',
+        arguments: {},
+      });
+      payload = res?.structuredContent;
+    } else {
+      const res = await fetch('/api/state');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      payload = await res.json();
+    }
+    if (payload) {
+      hydrate(payload);
+      if (!silent) {
+        setStatus(`已刷新 · 已选 ${getOwnedCount()} 个`, 'saved');
+      }
+    }
+  } catch (err) {
+    if (!silent) {
+      console.error('Reload failed:', err);
+      setStatus('刷新失败', 'error');
+    }
+  }
+}
+
+function showAiFeedback(html) {
+  const box = $('ai-feedback');
+  box.innerHTML = html;
+  box.hidden = false;
+}
+
+function hideAiFeedback() {
+  const box = $('ai-feedback');
+  box.hidden = true;
+  box.innerHTML = '';
+}
+
+function startShortSyncPolling() {
+  if (syncPollTimer) clearInterval(syncPollTimer);
+  let ticks = 0;
+  syncPollTimer = setInterval(() => {
+    ticks += 1;
+    void reloadStateFromServer(true);
+    if (ticks >= 8) {
+      clearInterval(syncPollTimer);
+      syncPollTimer = null;
+    }
+  }, 2500);
+}
+
+async function runLocalSmartMatch(query) {
+  setStatus('正在识别...', 'idle');
+  try {
+    let result;
+    if (transportMode === 'mcp' && mcpApp) {
+      const res = await mcpApp.callServerTool({
+        name: 'app_smart_match',
+        arguments: { query },
+      });
+      result = res?.structuredContent;
+    } else {
+      const res = await fetch('/api/smart-match', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      result = await res.json();
+    }
+    lastSmartMatch = result;
+    setStatus(`已同步 · 已选 ${getOwnedCount()} 个`, 'saved');
+
+    if (!result) return;
+    const chipsHtml = (result.previewModels || [])
+      .map(
+        (m) =>
+          `<span class="ai-preview-chip">${escapeHtml(m.familyName ? `${m.familyName} · ` : '')}${escapeHtml(m.name)}${m.isCustom ? '（自定义）' : ''}</span>`,
+      )
+      .join('');
+    const platformHint =
+      result.proposed?.platforms?.length > 0
+        ? `（自动打入口标签：${escapeHtml(result.proposed.platforms.join('、'))}）`
+        : '';
+
+    showAiFeedback(`
+      <p class="ai-feedback-text">${escapeHtml(result.explanation)}${platformHint}</p>
+      ${chipsHtml ? `<div class="ai-preview-chips">${chipsHtml}</div>` : ''}
+      <div class="ai-feedback-actions">
+        ${
+          result.matched
+            ? '<button type="button" class="btn btn-primary btn-sm" data-ai-action="apply-preview">一键自动勾选这些模型</button>'
+            : ''
+        }
+        ${
+          result.suggestedPromptForAi
+            ? '<button type="button" class="btn btn-ghost btn-sm" data-ai-action="copy-prompt">复制发给对话 AI</button>'
+            : ''
+        }
+        <button type="button" class="btn btn-ghost btn-sm" data-ai-action="open-manual">转为手动填「其他」</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-ai-action="dismiss">收起</button>
+      </div>
+    `);
+  } catch (err) {
+    console.error('Smart match failed:', err);
+    setStatus('识别失败', 'error');
+  }
+}
+
+async function applyPreviewSelections() {
+  if (!lastSmartMatch?.proposed) return;
+  setStatus('正在自动勾选...', 'idle');
+  try {
+    let payload;
+    if (transportMode === 'mcp' && mcpApp) {
+      const res = await mcpApp.callServerTool({
+        name: 'app_apply_selections',
+        arguments: { selections: lastSmartMatch.proposed },
+      });
+      payload = res?.structuredContent;
+    } else {
+      const res = await fetch('/api/apply-selections', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ selections: lastSmartMatch.proposed }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      payload = await res.json();
+    }
+    if (payload?.state) {
+      state = payload.state;
+    }
+    renderFamilies();
+    $('ai-query-input').value = '';
+    setStatus(`已自动勾选 · 共 ${getOwnedCount()} 个`, 'saved');
+    showAiFeedback(`
+      <p class="ai-feedback-text">已自动帮你勾选完成并写入双端共享配置！你可以直接在下方列表微调入口标签或推理档位。</p>
+      <div class="ai-feedback-actions">
+        <button type="button" class="btn btn-ghost btn-sm" data-ai-action="dismiss">知道了</button>
+      </div>
+    `);
+  } catch (err) {
+    console.error('Apply preview failed:', err);
+    setStatus('自动勾选失败', 'error');
+  }
+}
+
+async function handleAiAssistSubmit() {
+  const query = $('ai-query-input').value.trim();
+  if (!query) {
+    $('ai-query-input').focus();
+    return;
+  }
+
+  // If inside an active Antigravity conversation with message capability, ask the real AI directly!
+  if (transportMode === 'mcp' && mcpApp && canMessageHost) {
+    try {
+      const promptText = `请帮我自动识别并勾选我的可用模型（请使用 model-recommender 的 apply_model_selections 工具写入配置，并在完成后告诉我帮我勾选了哪些模型）。我的说明：「${query}」`;
+      await mcpApp.sendMessage({
+        role: 'user',
+        content: [{ type: 'text', text: promptText }],
+      });
+      showAiFeedback(`
+        <p class="ai-feedback-text">已发送给当前对话里的 AI，AI 正在自动帮你识别并勾选模型（完成后本面板会自动刷新，也可点右上角「↻ 刷新」）。</p>
+        <div class="ai-feedback-actions">
+          <button type="button" class="btn btn-ghost btn-sm" data-ai-action="local-fallback">改用本地快速识别</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-ai-action="dismiss">收起</button>
+        </div>
+      `);
+      startShortSyncPolling();
+      return;
+    } catch (err) {
+      console.warn('sendMessage failed, falling back to local smart match:', err);
+    }
+  }
+
+  await runLocalSmartMatch(query);
+}
+
+function setVoiceUiState(recording) {
+  isRecording = recording;
+  const btn = $('btn-voice');
+  const label = $('btn-voice-label');
+  btn.classList.toggle('is-recording', recording);
+  label.textContent = recording ? '停止' : '语音';
+}
+
+function showVoiceFallbackNotice(reasonText) {
+  const openBrowserBtn =
+    transportMode === 'mcp'
+      ? '<button type="button" class="btn btn-primary btn-sm" data-ai-action="open-browser-voice">在浏览器打开（支持语音）</button>'
+      : '';
+  showAiFeedback(`
+    <p class="ai-feedback-text">${escapeHtml(reasonText)}。你也可以直接按系统语音听写快捷键 <strong>Win + H</strong>（macOS 按听写键）往上方输入框说话，或直接打字输入。</p>
+    <div class="ai-feedback-actions">
+      ${openBrowserBtn}
+      <button type="button" class="btn btn-ghost btn-sm" data-ai-action="dismiss">知道了</button>
+    </div>
+  `);
+}
+
+function toggleVoiceInput() {
+  if (isRecording && recognition) {
+    try {
+      recognition.stop();
+    } catch {
+      // ignore
+    }
+    setVoiceUiState(false);
+    return;
+  }
+
+  const SpeechRecognition =
+    window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  if (!SpeechRecognition) {
+    showVoiceFallbackNotice('当前内置视图不支持网页麦克风语音 API');
+    return;
+  }
+
+  try {
+    recognition = new SpeechRecognition();
+    recognition.lang = 'zh-CN';
+    recognition.interimResults = true;
+    recognition.continuous = false;
+
+    const baseText = $('ai-query-input').value.trim();
+
+    recognition.onstart = () => {
+      setVoiceUiState(true);
+      setStatus('正在聆听语音...', 'idle');
+    };
+
+    recognition.onresult = (event) => {
+      let transcript = '';
+      for (let i = 0; i < event.results.length; i += 1) {
+        transcript += event.results[i][0].transcript;
+      }
+      $('ai-query-input').value = baseText ? `${baseText} ${transcript}`.trim() : transcript.trim();
+    };
+
+    recognition.onerror = (event) => {
+      setVoiceUiState(false);
+      setStatus(`已同步 · 已选 ${getOwnedCount()} 个`, 'saved');
+      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+        showVoiceFallbackNotice('当前窗口安全沙箱限制了麦克风权限');
+      } else if (event.error === 'no-speech') {
+        showAiFeedback(`
+          <p class="ai-feedback-text">没有检测到语音输入，请靠近麦克风后再试一次。</p>
+          <div class="ai-feedback-actions"><button type="button" class="btn btn-ghost btn-sm" data-ai-action="dismiss">收起</button></div>
+        `);
+      } else {
+        showVoiceFallbackNotice(`语音识别暂不可用（${event.error}）`);
+      }
+    };
+
+    recognition.onend = () => {
+      setVoiceUiState(false);
+      setStatus(`已同步 · 已选 ${getOwnedCount()} 个`, 'saved');
+      $('ai-query-input').focus();
+    };
+
+    recognition.start();
+  } catch (err) {
+    setVoiceUiState(false);
+    showVoiceFallbackNotice(`无法启动语音输入（${err?.message || '权限受限'}）`);
+  }
+}
+
 function bindEvents() {
+  $('btn-refresh').addEventListener('click', () => {
+    void reloadStateFromServer(false);
+  });
+
+  $('btn-voice').addEventListener('click', toggleVoiceInput);
+  $('btn-ai-assist').addEventListener('click', () => {
+    void handleAiAssistSubmit();
+  });
+  $('btn-ai-local-preview').addEventListener('click', () => {
+    const q = $('ai-query-input').value.trim();
+    if (q) void runLocalSmartMatch(q);
+  });
+  $('ai-query-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      void handleAiAssistSubmit();
+    }
+  });
+
+  $('ai-feedback').addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-ai-action]');
+    if (!btn) return;
+    const action = btn.dataset.aiAction;
+    if (action === 'dismiss') {
+      hideAiFeedback();
+    } else if (action === 'apply-preview') {
+      await applyPreviewSelections();
+    } else if (action === 'local-fallback') {
+      const q = $('ai-query-input').value.trim();
+      if (q) await runLocalSmartMatch(q);
+    } else if (action === 'open-manual') {
+      const typed = $('ai-query-input').value.trim();
+      openCustomModal('other', typed.length <= 40 ? typed : '');
+    } else if (action === 'copy-prompt') {
+      const text = lastSmartMatch?.suggestedPromptForAi || $('ai-query-input').value.trim();
+      try {
+        await navigator.clipboard.writeText(text);
+        btn.textContent = '已复制，去对话粘贴发送';
+      } catch {
+        window.prompt('复制以下内容发送给 Codex / Antigravity 对话中的 AI：', text);
+      }
+    } else if (action === 'open-browser-voice') {
+      if (transportMode === 'mcp' && mcpApp) {
+        try {
+          const res = await mcpApp.callServerTool({
+            name: 'app_open_browser_voice',
+            arguments: {},
+          });
+          const url = res?.structuredContent?.url;
+          showAiFeedback(`
+            <p class="ai-feedback-text">已在系统默认浏览器打开本地配置页${url ? `（${escapeHtml(url)}）` : ''}，可直接使用语音输入，勾选后与当前面板实时共享同步。</p>
+            <div class="ai-feedback-actions"><button type="button" class="btn btn-ghost btn-sm" data-ai-action="dismiss">知道了</button></div>
+          `);
+        } catch (err) {
+          console.error(err);
+        }
+      }
+    }
+  });
+
+  window.addEventListener('focus', () => {
+    if (catalog && state) {
+      void reloadStateFromServer(true);
+    }
+  });
   $('toggle-reasoning').addEventListener('change', (e) => {
     state.settings.distinguishReasoning = e.target.checked;
     renderFamilies();
@@ -576,7 +927,10 @@ function bindEvents() {
     scheduleSave(true);
   });
 
-  $('btn-add-custom').addEventListener('click', () => openCustomModal('other'));
+  $('btn-add-custom').addEventListener('click', () => {
+    const typed = $('ai-query-input').value.trim();
+    openCustomModal('other', typed.length > 0 && typed.length <= 40 ? typed : '');
+  });
   $('modal-close').addEventListener('click', closeCustomModal);
   $('modal-cancel').addEventListener('click', closeCustomModal);
   $('modal-backdrop').addEventListener('click', (e) => {
@@ -756,6 +1110,8 @@ async function initMcpMode() {
   };
 
   await mcpApp.connect();
+  const caps = mcpApp.getHostCapabilities?.();
+  canMessageHost = Boolean(caps?.message);
   const ctx = mcpApp.getHostContext();
   if (ctx?.theme) {
     applyDocumentTheme(ctx.theme);

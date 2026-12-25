@@ -1,6 +1,6 @@
 {
   "name": "model-recommender",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Cross-platform Model Recommender plugin (MCP App + Skill) for Antigravity and Codex",
   "type": "module",
   "private": true,
