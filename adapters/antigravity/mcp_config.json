@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "advisor": {
+      "command": "node",
+      "args": [
+        "${PLUGIN_ROOT}/server/index.mjs",
+        "--host=antigravity"
+      ]
+    }
+  }
+}

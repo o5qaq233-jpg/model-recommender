@@ -1,0 +1,20 @@
+{
+  "name": "model-recommender-marketplace",
+  "interface": {
+    "displayName": "Model Recommender"
+  },
+  "plugins": [
+    {
+      "name": "model-recommender",
+      "source": {
+        "source": "local",
+        "path": "."
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

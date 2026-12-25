@@ -1,0 +1,20 @@
+{
+  "name": "local-model-recommender",
+  "interface": {
+    "displayName": "Local Model Recommender"
+  },
+  "plugins": [
+    {
+      "name": "model-recommender",
+      "source": {
+        "source": "local",
+        "path": "./plugins/model-recommender"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

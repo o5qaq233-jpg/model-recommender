@@ -1,0 +1,41 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "model-recommender",
+  "version": "1.0.0",
+  "description": "根据你实际拥有的模型清单，为单个任务或拆分后的多阶段子任务精准推荐平台、具体模型及可选推理强度；内置可折叠图形化配置面板，Antigravity 与 Codex 双端共享本地配置。",
+  "author": {
+    "name": "o5qaq233-jpg"
+  },
+  "keywords": [
+    "model-recommender",
+    "model-routing",
+    "task-decomposition",
+    "mcp-app",
+    "skill"
+  ],
+  "extensions": {
+    "com.openai": {
+      "requires_local_executor": true,
+      "interface": {
+        "displayName": "模型选择推荐",
+        "shortDescription": "按已拥有模型精准推荐型号与推理强度（含可折叠配置页）",
+        "longDescription": "支持按模型家族折叠勾选已拥有模型、入口标签、推理强度档位与自定义模型，Antigravity 与 Codex 双端共享同一本地配置文件；可主动触发或配合任务拆解输出分阶段模型协作方案，绝不单独只推荐未拥有的外部模型。",
+        "developerName": "o5qaq233-jpg",
+        "category": "Productivity",
+        "capabilities": [
+          "Interactive",
+          "Read",
+          "Write"
+        ],
+        "logo": "./assets/logo.svg",
+        "defaultPrompt": [
+          "打开我的可用模型配置面板",
+          "帮我拆解这个任务并给每个阶段推荐具体模型",
+          "这个任务用我拥有的哪个模型和推理强度最合适"
+        ],
+        "brandColor": "#2563EB",
+        "screenshots": []
+      }
+    }
+  }
+}

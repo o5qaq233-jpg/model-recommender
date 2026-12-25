@@ -1,0 +1,12 @@
+{
+  "name": "model-recommender",
+  "displayName": "模型选择推荐",
+  "version": "1.0.0",
+  "description": "根据你实际拥有的模型清单，为单个任务或拆分后的多阶段子任务精准推荐平台、具体模型及可选推理强度；内置可折叠图形化配置面板，Antigravity 与 Codex 双端共享配置。",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "打开我的可用模型配置面板",
+    "帮我拆解这个任务，并给每个阶段推荐具体模型和推理强度",
+    "分析当前任务适合用我拥有的哪个模型来做"
+  ]
+}
