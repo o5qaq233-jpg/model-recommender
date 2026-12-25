@@ -476,86 +476,98 @@ export function inferSelectionsFromNaturalLanguage(rawQuery, catalog = loadCatal
     }
   }
 
-  // 2. Platform / software / family heuristics
+  // 2. Platform / software / family heuristics (aligned with late-2026 active models)
   if (/\bcodex\b|codex\s*软件/i.test(query) && !isNegated('codex')) {
-    enableSet.add('gpt-5.3-codex');
-    enableSet.add('gpt-5.3-codex-spark');
-    enableSet.add('gpt-5.4');
+    enableSet.add('gpt-6.3-astra');
+    enableSet.add('gpt-6.2-sol');
+    enableSet.add('gpt-6.1-terra');
+    enableSet.add('gpt-6-luna');
     platformSet.add('Codex');
-    reasons.push('检测到你在 Codex 中使用：推荐勾选 GPT-5.3-Codex、GPT-5.3-Codex-Spark 与 GPT-5.4，并打上 Codex 入口标签');
+    reasons.push('检测到你在 Codex 中使用：匹配当前在役 GPT-6.3-Astra、GPT-6.2-Sol、GPT-6.1 Terra 与 GPT-6-Luna，并打上 Codex 入口标签');
   }
 
-  if (/\bantigravity\b|反重力|\bagy\b/i.test(query) && !isNegated('(?:antigravity|反重力)')) {
-    enableSet.add('gemini-3.1-pro');
-    enableSet.add('gemini-3-flash');
-    enableSet.add('claude-sonnet-4.6');
-    enableSet.add('claude-opus-4.6');
+  if (/\bantigravity\b|anti-gravity|反重力|\bagy\b/i.test(query) && !isNegated('(?:antigravity|anti-gravity|反重力)')) {
+    enableSet.add('gemini-4-neon');
+    enableSet.add('gemini-4-carbon');
+    enableSet.add('gemini-4-helium');
+    enableSet.add('gemini-4-hydrogen');
     platformSet.add('Antigravity');
-    reasons.push('检测到你在 Antigravity 中使用：推荐勾选常用 Gemini 3.1 Pro / Flash 与 Claude 4.6 主力档，并打上 Antigravity 标签');
+    reasons.push('检测到你在 Antigravity 中使用：匹配 Gemini 4 Neon / Carbon / Helium / Hydrogen，并打上 Antigravity 标签');
+  }
+
+  if (/\bworkbuddy\b|codebuddy/i.test(query) && !isNegated('workbuddy')) {
+    enableSet.add('deepseek-v4.1-flash');
+    enableSet.add('hunyuan-hy4.1');
+    platformSet.add('Workbuddy');
+    reasons.push('检测到 Workbuddy：匹配内置免费的 DeepSeek-V4.1-Flash 与腾讯混元 Hy4.1 主力模型');
   }
 
   if (/\bchatgpt\b|\bopenai\b/i.test(query) && !isNegated('(?:chatgpt|openai)')) {
-    enableSet.add('gpt-5.4');
-    enableSet.add('gpt-5-mini');
-    enableSet.add('o3');
+    enableSet.add('gpt-6.3-astra');
+    enableSet.add('gpt-6.2-sol');
+    enableSet.add('gpt-6-luna');
     platformSet.add(/\bapi\b/i.test(query) ? '官方 API' : 'Web 网页');
-    reasons.push('检测到 OpenAI / ChatGPT：匹配 GPT-5.4、GPT-5 mini 与 o3');
+    reasons.push('检测到 OpenAI / ChatGPT：匹配 GPT-6.3-Astra、GPT-6.2-Sol 与 GPT-6-Luna');
   }
 
   if (/\bclaude\b|\banthropic\b/i.test(query) && !isNegated('(?:claude|anthropic)')) {
-    enableSet.add('claude-sonnet-4.6');
-    enableSet.add('claude-opus-4.6');
-    enableSet.add('claude-haiku-4.5');
+    enableSet.add('claude-sonnet-5.6');
+    enableSet.add('claude-opus-5.6');
     if (/\bapi\b/i.test(query)) platformSet.add('官方 API');
-    reasons.push('检测到 Claude：匹配 Sonnet 4.6、Opus 4.6 与 Haiku 4.5');
+    reasons.push('检测到 Claude：匹配 Claude Sonnet 5.6 与 Opus 5.6');
   }
 
   if (/\bgemini\b|google\s*ai|ai\s*studio/i.test(query) && !isNegated('(?:gemini|google)')) {
-    enableSet.add('gemini-3.1-pro');
-    enableSet.add('gemini-3-flash');
+    enableSet.add('gemini-4-neon');
+    enableSet.add('gemini-4-helium');
+    enableSet.add('gemini-3.8-flash');
     if (/\bapi\b|studio/i.test(query)) platformSet.add('官方 API');
-    reasons.push('检测到 Gemini：匹配 Gemini 3.1 Pro 与 Gemini 3 Flash');
+    reasons.push('检测到 Gemini：匹配 Gemini 4 Neon、Helium 与 3.8 Flash');
   }
 
   if (/\bdeepseek\b|深度求索/i.test(query) && !isNegated('(?:deepseek|深度求索)')) {
-    enableSet.add('deepseek-r1');
-    enableSet.add('deepseek-v3.2');
-    if (/\bapi\b/i.test(query)) platformSet.add('官方 API');
-    reasons.push('检测到 DeepSeek：匹配 DeepSeek-R1 与 DeepSeek-V3.2');
+    enableSet.add('deepseek-v4.1-flash');
+    if (/\bapi\b/i.test(query) && !/没有额度|没额度|用完/.test(query)) {
+      enableSet.add('deepseek-v4-pro');
+      platformSet.add('官方 API');
+    }
+    reasons.push('检测到 DeepSeek：匹配 DeepSeek-V4.1-Flash 主力模型');
+  }
+
+  if (/混元|\bhunyuan\b|\bhy4\b/i.test(query) && !isNegated('(?:混元|hunyuan)')) {
+    enableSet.add('hunyuan-hy4.1');
+    reasons.push('检测到腾讯混元：匹配 Hunyuan Hy4.1 主力模型');
   }
 
   if (/\bqwen\b|通义|千问/i.test(query) && !isNegated('(?:qwen|通义|千问)')) {
-    enableSet.add('qwen3-max');
-    enableSet.add('qwen3-coder-plus');
-    enableSet.add('qwen3-flash');
-    reasons.push('检测到通义千问 Qwen：匹配 Qwen3-Max、Qwen3-Coder-Plus 与 Qwen3-Flash');
+    enableSet.add('qwen4-max');
+    enableSet.add('qwen4-35b-a3b');
+    reasons.push('检测到通义千问 Qwen：匹配 Qwen4-Max 与 Qwen4-35B-A3B');
   }
 
   if (/\bglm\b|智谱/i.test(query) && !isNegated('(?:glm|智谱)')) {
-    enableSet.add('glm-4.7');
-    enableSet.add('glm-4.5-air');
-    reasons.push('检测到智谱 GLM：匹配 GLM-4.7 与 GLM-4.5-Air');
+    enableSet.add('glm-5.4');
+    reasons.push('检测到智谱 GLM：匹配 GLM-5.4');
   }
 
   if (/\bkimi\b|月之暗面|moonshot/i.test(query) && !isNegated('(?:kimi|月之暗面)')) {
-    enableSet.add('kimi-k2.5');
-    enableSet.add('kimi-k2');
-    reasons.push('检测到 Kimi：匹配 Kimi K2.5 与 Kimi K2');
+    enableSet.add('kimi-k3.1-pro');
+    enableSet.add('kimi-k3.2-flash');
+    reasons.push('检测到 Kimi：匹配 Kimi K3.1 Pro 与 K3.2 Flash');
   }
 
   if (/\bgrok\b|\bxai\b/i.test(query) && !isNegated('(?:grok|xai)')) {
-    enableSet.add('grok-4');
-    enableSet.add('grok-code-fast-1');
-    reasons.push('检测到 xAI Grok：匹配 Grok 4 与 Grok Code Fast 1');
+    enableSet.add('grok-4.7');
+    reasons.push('检测到 xAI Grok：匹配 Grok 4.7');
   }
 
   if (/本地|ollama|lm\s*studio|vllm/i.test(query)) {
     platformSet.add('本地部署');
   }
 
-  // 3. Detect explicit versioned model names not yet in catalog (e.g. GPT-6.3, Claude 5, DeepSeek-V4)
+  // 3. Detect explicit versioned model names not yet in catalog (e.g. GPT-6.4-Preview, Claude 6, DeepSeek-V5)
   const versionedRegex =
-    /\b(gpt|claude|gemini|deepseek|qwen|glm|kimi|grok|llama|mistral)[\s\-_]*([a-z]*\d+(?:\.\d+)*(?:[\-\s]*(?:codex|pro|flash|max|mini|nano|opus|sonnet|haiku|turbo|spark|coder|air|r\d|v\d))?)\b/gi;
+    /\b(gpt|claude|gemini|deepseek|hunyuan|qwen|glm|kimi|grok|llama|mistral)[\s\-_]*([a-z]*\d+(?:\.\d+)*(?:[\-\s]*(?:astra|sol|terra|luna|neon|carbon|helium|hydrogen|fable|preview|codex|pro|flash|max|mini|nano|opus|sonnet|haiku|turbo|spark|coder|air|r\d|v\d))?)\b/gi;
   let match;
   while ((match = versionedRegex.exec(query)) !== null) {
     const rawMention = match[0].trim();
@@ -573,6 +585,7 @@ export function inferSelectionsFromNaturalLanguage(rawQuery, catalog = loadCatal
         claude: 'anthropic',
         gemini: 'gemini',
         deepseek: 'deepseek',
+        hunyuan: 'hunyuan',
         qwen: 'qwen',
         glm: 'glm',
         kimi: 'kimi',

@@ -1,16 +1,19 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "updatedAt": "2026-12-25",
   "reasoningLabels": {
     "low": "Low（轻思考/快）",
     "medium": "Medium（均衡）",
     "high": "High（深度推理）",
     "xhigh": "xHigh（极高推理）",
-    "max": "Max（最高思考）"
+    "max": "Max（最高思考）",
+    "ultra": "Ultra（自动拆解委派）",
+    "persistent": "Persistent（长程持续执行）"
   },
   "platformPresets": [
     "Antigravity",
     "Codex",
+    "Workbuddy",
     "官方 API",
     "Web 网页",
     "第三方中转",
@@ -21,6 +24,7 @@
     "复杂编码",
     "长程代理",
     "前端界面",
+    "视觉操控",
     "深度推理",
     "算法数学",
     "疑难排错",
@@ -39,176 +43,102 @@
     {
       "id": "openai",
       "name": "OpenAI",
-      "badge": "GPT / Codex / o",
-      "description": "通用旗舰、Codex 代理编程专用线与 o 系列推理模型",
+      "badge": "GPT-6 Astra / Sol / Terra / Luna",
+      "description": "GPT-6 世代全系模型（原 GPT-5 / o3 / 旧 Codex 别名已陆续下线，由 Astra/Sol/Terra/Luna 分层替代）",
       "series": [
         {
-          "id": "openai-flagship",
-          "name": "通用旗舰系列",
+          "id": "openai-astra",
+          "name": "Astra 顶级旗舰系列",
           "models": [
             {
-              "id": "gpt-5.4",
-              "name": "GPT-5.4",
+              "id": "gpt-6.3-astra",
+              "name": "GPT-6.3-Astra",
               "tier": "flagship",
-              "supportedReasoning": ["low", "medium", "high", "xhigh"],
+              "supportedReasoning": ["low", "medium", "high", "xhigh", "max", "ultra", "persistent"],
+              "tags": ["架构规划", "复杂编码", "长程代理", "深度推理", "长上下文", "多模态"],
+              "summary": "OpenAI 当前最高旗舰（支持 Persistent 长程执行与 Ultra 委派），重型编程、架构设计与深度研究首选"
+            },
+            {
+              "id": "gpt-6.2-astra",
+              "name": "GPT-6.2-Astra",
+              "tier": "flagship",
+              "supportedReasoning": ["low", "medium", "high", "xhigh", "max", "ultra"],
               "tags": ["架构规划", "复杂编码", "深度推理", "长上下文", "多模态"],
-              "summary": "OpenAI 综合主力旗舰，架构规划、复杂推理与多模态均衡拉满"
+              "summary": "上一小版本 Astra 旗舰，高难推理与大型仓库重构稳健"
             },
             {
-              "id": "gpt-5.3",
-              "name": "GPT-5.3",
+              "id": "gpt-6-astra",
+              "name": "GPT-6-Astra",
               "tier": "flagship",
-              "supportedReasoning": ["low", "medium", "high"],
-              "tags": ["架构规划", "复杂编码", "通用写作", "多模态"],
-              "summary": "稳定通用旗舰，适合需求拆解、文档设计与跨领域综合任务"
-            },
-            {
-              "id": "gpt-5.2",
-              "name": "GPT-5.2",
-              "tier": "flagship",
-              "supportedReasoning": ["low", "medium", "high"],
-              "tags": ["通用写作", "复杂编码", "多模态"],
-              "summary": "成熟通用大语言模型，稳定可靠"
+              "supportedReasoning": ["low", "medium", "high", "xhigh", "max", "ultra"],
+              "tags": ["架构规划", "复杂编码", "深度推理"],
+              "summary": "GPT-6 初代 Astra 旗舰档"
             }
           ]
         },
         {
-          "id": "openai-codex",
-          "name": "Codex 专用编码系列",
+          "id": "openai-sol",
+          "name": "Sol 均衡主力系列",
           "models": [
             {
-              "id": "gpt-5.3-codex",
-              "name": "GPT-5.3-Codex",
-              "tier": "flagship",
-              "supportedReasoning": ["low", "medium", "high", "xhigh"],
-              "tags": ["复杂编码", "长程代理", "代码审查", "工具调用", "疑难排错"],
-              "summary": "专为 Agentic Coding、大型仓库重构与长程终端工具链优化"
-            },
-            {
-              "id": "gpt-5.3-codex-spark",
-              "name": "GPT-5.3-Codex-Spark",
+              "id": "gpt-6.2-sol",
+              "name": "GPT-6.2-Sol",
               "tier": "balanced",
-              "supportedReasoning": ["low", "medium", "high"],
-              "tags": ["复杂编码", "快速轻任务", "工具调用", "高性价比"],
-              "summary": "高速低延迟编码变体，适合高频迭代、补丁修改与快速验证"
+              "supportedReasoning": ["low", "medium", "high", "xhigh", "max", "ultra"],
+              "tags": ["复杂编码", "长程代理", "工具调用", "高性价比", "通用写作"],
+              "summary": "日常工程开发与 Agent 工作流黄金主力（Plus 订阅控额首选，全面接替旧 GPT-5 线）"
             },
             {
-              "id": "gpt-5.2-codex",
-              "name": "GPT-5.2-Codex",
-              "tier": "flagship",
-              "supportedReasoning": ["low", "medium", "high", "xhigh"],
-              "tags": ["复杂编码", "长程代理", "代码审查"],
-              "summary": "上一代 Codex 编程主力，仓库理解与代码生成稳健"
-            }
-          ]
-        },
-        {
-          "id": "openai-reasoning",
-          "name": "推理专用系列",
-          "models": [
-            {
-              "id": "o3",
-              "name": "o3",
-              "tier": "flagship",
-              "supportedReasoning": ["low", "medium", "high"],
-              "tags": ["深度推理", "算法数学", "疑难排错", "架构规划"],
-              "summary": "硬核逻辑与数学推理专家，擅长根因定位与复杂算法推导"
-            },
-            {
-              "id": "o4-mini",
-              "name": "o4-mini",
+              "id": "gpt-6.1-sol",
+              "name": "GPT-6.1-Sol",
               "tier": "balanced",
-              "supportedReasoning": ["low", "medium", "high"],
-              "tags": ["深度推理", "算法数学", "高性价比"],
-              "summary": "高性价比推理模型，适合中等难度算法、测试生成与结构化分析"
+              "supportedReasoning": ["low", "medium", "high", "xhigh", "max", "ultra"],
+              "tags": ["复杂编码", "工具调用", "高性价比"],
+              "summary": "稳定均衡主力版本"
+            },
+            {
+              "id": "gpt-6-sol",
+              "name": "GPT-6-Sol",
+              "tier": "balanced",
+              "supportedReasoning": ["low", "medium", "high", "xhigh", "max", "ultra"],
+              "tags": ["复杂编码", "通用写作", "高性价比"],
+              "summary": "GPT-6 初代 Sol 均衡档"
             }
           ]
         },
         {
-          "id": "openai-fast",
-          "name": "轻量极速系列",
+          "id": "openai-terra",
+          "name": "Terra 视觉与操控系列",
           "models": [
             {
-              "id": "gpt-5-mini",
-              "name": "GPT-5 mini",
+              "id": "gpt-6.1-terra",
+              "name": "GPT-6.1 Terra",
+              "tier": "balanced",
+              "supportedReasoning": ["low", "medium", "high", "xhigh", "max", "ultra"],
+              "tags": ["视觉操控", "多模态", "前端界面", "工具调用", "高性价比"],
+              "summary": "专注视觉推理、精准 Computer Use 操控与高效结构化任务"
+            }
+          ]
+        },
+        {
+          "id": "openai-luna",
+          "name": "Luna 轻量极速系列",
+          "models": [
+            {
+              "id": "gpt-6-luna",
+              "name": "GPT-6-Luna",
               "tier": "fast",
-              "supportedReasoning": ["low", "medium", "high"],
-              "tags": ["快速轻任务", "工具调用", "高性价比"],
-              "summary": "日常轻量开发、摘要整理与辅助脚本生成的高性价比之选"
+              "supportedReasoning": ["low", "medium", "high", "xhigh", "max"],
+              "tags": ["快速轻任务", "低成本批量", "高性价比", "工具调用"],
+              "summary": "低延迟高吞吐轻量模型，适合日常检索、格式化、批量脚本与省额度迭代"
             },
             {
-              "id": "gpt-5-nano",
-              "name": "GPT-5 nano",
+              "id": "gpt-5.6-luna",
+              "name": "GPT-5.6-Luna",
               "tier": "fast",
-              "supportedReasoning": ["low", "medium"],
+              "supportedReasoning": ["low", "medium", "high", "xhigh", "max"],
               "tags": ["快速轻任务", "低成本批量"],
-              "summary": "极低成本与极速响应，适合批量分类、格式转换与简单提取"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "anthropic",
-      "name": "Anthropic (Claude)",
-      "badge": "Opus / Sonnet / Haiku",
-      "description": "工程品味突出、长程代理编码与高质量文本写作主力",
-      "series": [
-        {
-          "id": "claude-flagship",
-          "name": "Opus 旗舰系列",
-          "models": [
-            {
-              "id": "claude-opus-4.6",
-              "name": "Claude Opus 4.6",
-              "tier": "flagship",
-              "supportedReasoning": ["low", "medium", "high", "max"],
-              "tags": ["架构规划", "复杂编码", "长程代理", "代码审查", "通用写作"],
-              "summary": "顶级复杂系统架构、深度代码重构与高质量长文创作主力"
-            },
-            {
-              "id": "claude-opus-4.5",
-              "name": "Claude Opus 4.5",
-              "tier": "flagship",
-              "supportedReasoning": ["low", "medium", "high"],
-              "tags": ["架构规划", "复杂编码", "代码审查", "通用写作"],
-              "summary": "稳健高上限旗舰，指令遵循与复杂推理细腻"
-            }
-          ]
-        },
-        {
-          "id": "claude-balanced",
-          "name": "Sonnet 均衡主力系列",
-          "models": [
-            {
-              "id": "claude-sonnet-4.6",
-              "name": "Claude Sonnet 4.6",
-              "tier": "balanced",
-              "supportedReasoning": ["low", "medium", "high"],
-              "tags": ["复杂编码", "前端界面", "长程代理", "高性价比"],
-              "summary": "日常编码、前端 UI 与代理执行黄金均衡档，速度与质量兼得"
-            },
-            {
-              "id": "claude-sonnet-4.5",
-              "name": "Claude Sonnet 4.5",
-              "tier": "balanced",
-              "supportedReasoning": ["low", "medium", "high"],
-              "tags": ["复杂编码", "前端界面", "高性价比"],
-              "summary": "经典工程主力，代码整洁度与前端交互实现优秀"
-            }
-          ]
-        },
-        {
-          "id": "claude-fast",
-          "name": "Haiku 极速系列",
-          "models": [
-            {
-              "id": "claude-haiku-4.5",
-              "name": "Claude Haiku 4.5",
-              "tier": "fast",
-              "supportedReasoning": ["low", "medium"],
-              "tags": ["快速轻任务", "低成本批量", "信息检索"],
-              "summary": "毫秒级响应与低开销，适合代码库快速扫描、子代理检索与批量摘要"
+              "summary": "Codex 清单中保留的上一代轻量兼容档"
             }
           ]
         }
@@ -217,66 +147,122 @@
     {
       "id": "gemini",
       "name": "Google (Gemini)",
-      "badge": "Pro / Flash",
-      "description": "超长上下文、原生多模态理解与高颜值前端视觉实现",
+      "badge": "Gemini 4 Neon / Carbon / Helium / Hydrogen",
+      "description": "Gemini 4 世代全系模型与 Antigravity 原生深度集成线",
       "series": [
         {
-          "id": "gemini-flagship",
-          "name": "Pro 旗舰系列",
+          "id": "gemini-frontier",
+          "name": "Gemini 4 旗舰系列（Neon / Carbon）",
           "models": [
             {
-              "id": "gemini-3.1-pro",
-              "name": "Gemini 3.1 Pro",
+              "id": "gemini-4-neon",
+              "name": "Gemini 4 Neon",
               "tier": "flagship",
-              "supportedReasoning": ["low", "medium", "high"],
-              "tags": ["架构规划", "长上下文", "多模态", "复杂编码", "前端界面"],
-              "summary": "超长上下文与多模态理解旗舰，整仓阅读、前端视觉与系统设计表现突出"
+              "supportedReasoning": ["low", "medium", "high", "xhigh"],
+              "tags": ["架构规划", "复杂编码", "深度推理", "长上下文", "多模态", "前端界面"],
+              "summary": "Antigravity 顶配规划与低延迟复杂编程主力，架构拆解、深度分析与前端实现俱佳"
             },
             {
-              "id": "gemini-3-pro",
-              "name": "Gemini 3 Pro",
+              "id": "gemini-4-carbon",
+              "name": "Gemini 4 Carbon",
               "tier": "flagship",
               "supportedReasoning": ["low", "medium", "high"],
-              "tags": ["长上下文", "多模态", "前端界面", "复杂编码"],
-              "summary": "均衡全能旗舰，擅长大文档/视频/设计稿理解与前端页面生成"
-            },
-            {
-              "id": "gemini-2.5-pro",
-              "name": "Gemini 2.5 Pro",
-              "tier": "flagship",
-              "supportedReasoning": ["low", "medium", "high"],
-              "tags": ["长上下文", "深度推理", "复杂编码", "多模态"],
-              "summary": "久经验证的百万级上下文主力，适合长日志分析与多文件梳理"
+              "tags": ["深度推理", "复杂编码", "疑难排错", "代码审查", "长上下文"],
+              "summary": "重型编码、严谨验证与深度数据/逻辑分析旗舰"
             }
           ]
         },
         {
-          "id": "gemini-fast",
-          "name": "Flash 极速系列",
+          "id": "gemini-workhorse",
+          "name": "Gemini 4 高速执行系列（Helium / Hydrogen）",
           "models": [
             {
-              "id": "gemini-3-flash",
-              "name": "Gemini 3 Flash",
-              "tier": "fast",
-              "supportedReasoning": ["low", "medium", "high"],
-              "tags": ["快速轻任务", "长上下文", "多模态", "高性价比"],
-              "summary": "极速且支持多模态与长上下文，适合并行子任务、网页浏览与快速草稿"
+              "id": "gemini-4-helium",
+              "name": "Gemini 4 Helium",
+              "tier": "balanced",
+              "supportedReasoning": ["low", "medium", "high", "xhigh"],
+              "tags": ["复杂编码", "长程代理", "前端界面", "高性价比", "多模态"],
+              "summary": "高频工程迭代与并行子代理主力，4 档可调思考兼顾速度与代码质量"
             },
             {
-              "id": "gemini-2.5-flash",
-              "name": "Gemini 2.5 Flash",
+              "id": "gemini-4-hydrogen",
+              "name": "Gemini 4 Hydrogen",
+              "tier": "fast",
+              "supportedReasoning": ["low", "medium", "high", "xhigh"],
+              "tags": ["快速轻任务", "复杂编码", "工具调用", "高性价比"],
+              "summary": "日常常规改码、依赖更新、跑测试与省额度执行的高效默认档"
+            }
+          ]
+        },
+        {
+          "id": "gemini-flash",
+          "name": "Flash 极速批处理系列",
+          "models": [
+            {
+              "id": "gemini-3.8-flash",
+              "name": "Gemini 3.8 Flash",
               "tier": "fast",
               "supportedReasoning": ["low", "medium", "high"],
-              "tags": ["快速轻任务", "低成本批量", "高性价比"],
-              "summary": "高吞吐低延迟，适合大批量数据清洗与常规自动化步骤"
+              "tags": ["快速轻任务", "低成本批量", "长上下文", "多模态"],
+              "summary": "超高频、低延迟 API 与大批量云端处理极速模型"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "anthropic",
+      "name": "Anthropic (Claude)",
+      "badge": "Claude 5 Opus / Sonnet / Fable / Haiku",
+      "description": "Claude 5 世代（1M 上下文、自适应思考与顶级工程/视觉推理）",
+      "series": [
+        {
+          "id": "claude-flagship",
+          "name": "Opus / Fable 顶级旗舰系列",
+          "models": [
+            {
+              "id": "claude-opus-5.6",
+              "name": "Claude Opus 5.6",
+              "tier": "flagship",
+              "supportedReasoning": ["low", "medium", "high", "max"],
+              "tags": ["架构规划", "复杂编码", "长程代理", "前端界面", "代码审查", "多模态"],
+              "summary": "2026.12 最新顶配旗舰，长程代理、复杂知识工作与 UI/3D 空间视觉推理顶尖（额度消耗极快）"
             },
             {
-              "id": "gemini-2.5-flash-lite",
-              "name": "Gemini 2.5 Flash-Lite",
+              "id": "claude-fable-5.2",
+              "name": "Claude Fable 5.2",
+              "tier": "flagship",
+              "supportedReasoning": ["low", "medium", "high", "max"],
+              "tags": ["深度推理", "算法数学", "疑难排错", "架构规划"],
+              "summary": "专攻硬核技术推理、科研推导与高难金融/算法问题的特化旗舰"
+            }
+          ]
+        },
+        {
+          "id": "claude-balanced",
+          "name": "Sonnet 均衡主力系列",
+          "models": [
+            {
+              "id": "claude-sonnet-5.6",
+              "name": "Claude Sonnet 5.6",
+              "tier": "balanced",
+              "supportedReasoning": ["low", "medium", "high"],
+              "tags": ["复杂编码", "代码审查", "前端界面", "长程代理", "高性价比"],
+              "summary": "2026.12 最新均衡主力，高产量可靠编码、PR 审查与日常开发首选"
+            }
+          ]
+        },
+        {
+          "id": "claude-fast",
+          "name": "Haiku 极速系列",
+          "models": [
+            {
+              "id": "claude-haiku-5.5",
+              "name": "Claude Haiku 5.5",
               "tier": "fast",
-              "supportedReasoning": [],
-              "tags": ["低成本批量", "快速轻任务"],
-              "summary": "极致省钱超轻量档，适合极简分类、标签与高频批处理"
+              "supportedReasoning": ["low", "medium"],
+              "tags": ["快速轻任务", "低成本批量", "信息检索"],
+              "summary": "极低延迟分类、抽取、路由与高频子代理模型"
             }
           ]
         }
@@ -285,50 +271,58 @@
     {
       "id": "deepseek",
       "name": "DeepSeek",
-      "badge": "R1 / V3",
-      "description": "超高性价比的深度逻辑推理与中文/代码综合能力",
+      "badge": "V4.1-Flash / V4-Pro",
+      "description": "非对称 MoE 超高效代理编码与长程终端执行主力（切勿因名字带 Flash 而低估其实力）",
       "series": [
         {
-          "id": "deepseek-reasoning",
-          "name": "深度推理系列",
+          "id": "deepseek-v4",
+          "name": "V4 / V4.1-Flash 主力系列",
           "models": [
             {
-              "id": "deepseek-r1",
-              "name": "DeepSeek-R1",
+              "id": "deepseek-v4.1-flash",
+              "name": "DeepSeek-V4.1-Flash (1214)",
               "tier": "flagship",
-              "supportedReasoning": ["medium", "high"],
-              "tags": ["深度推理", "算法数学", "疑难排错", "高性价比"],
-              "summary": "极高性价比的慢思考推理模型，擅长数学推导、复杂逻辑与方案思辨"
+              "supportedReasoning": ["low", "high", "max"],
+              "tags": ["复杂编码", "长程代理", "视觉操控", "深度推理", "工具调用", "中文写作", "高性价比"],
+              "summary": "2026.12 核心主力！552B 非对称 MoE，复杂编程（DeepSWE/Terminal Bench）、长程 Agent 与 Computer Use 实力直逼顶配旗舰，速度极快且在 WorkBuddy 免费可用"
             },
             {
-              "id": "deepseek-reasoner",
-              "name": "DeepSeek-Reasoner (Thinking)",
+              "id": "deepseek-v4-pro",
+              "name": "DeepSeek-V4-Pro",
               "tier": "flagship",
-              "supportedReasoning": ["medium", "high"],
-              "tags": ["深度推理", "复杂编码", "中文写作", "高性价比"],
-              "summary": "官方 API 持续更新的思考模式入口，推理与代码兼顾"
+              "supportedReasoning": ["low", "high", "max"],
+              "tags": ["深度推理", "复杂编码", "长上下文", "算法数学", "中文写作"],
+              "summary": "1.6T MoE / 1M 上下文重型旗舰（部分官方 API 已逐步由 V4.1-Flash 接替）"
             }
           ]
-        },
+        }
+      ]
+    },
+    {
+      "id": "hunyuan",
+      "name": "Tencent (腾讯混元)",
+      "badge": "Hunyuan Hy4 / Hy4.1",
+      "description": "腾讯 770B+ MoE 主力线，深度研报、中文办公与 WorkBuddy / CodeBuddy 原生代理引擎",
+      "series": [
         {
-          "id": "deepseek-general",
-          "name": "通用主力系列",
+          "id": "hunyuan-hy4-series",
+          "name": "Hy4 旗舰系列",
           "models": [
             {
-              "id": "deepseek-v3.2",
-              "name": "DeepSeek-V3.2",
-              "tier": "balanced",
-              "supportedReasoning": [],
-              "tags": ["复杂编码", "中文写作", "高性价比", "工具调用"],
-              "summary": "非思考主力，响应快、价格亲民，适合常规开发与中文内容生成"
+              "id": "hunyuan-hy4.1",
+              "name": "Hunyuan Hy4.1",
+              "tier": "flagship",
+              "supportedReasoning": ["low", "medium", "high"],
+              "tags": ["中文写作", "长程代理", "复杂编码", "信息检索", "架构规划", "高性价比"],
+              "summary": "腾讯混元最新主力，在深度研究、中文业务分析、办公自动化与代理基准上处于第一梯队（WorkBuddy 免费集成）"
             },
             {
-              "id": "deepseek-chat",
-              "name": "DeepSeek-Chat (V3)",
-              "tier": "fast",
-              "supportedReasoning": [],
-              "tags": ["中文写作", "低成本批量", "快速轻任务"],
-              "summary": "低成本日常对话与批量文本处理主力"
+              "id": "hunyuan-hy4",
+              "name": "Hunyuan Hy4",
+              "tier": "flagship",
+              "supportedReasoning": ["low", "medium", "high"],
+              "tags": ["中文写作", "深度推理", "信息检索", "高性价比"],
+              "summary": "770B+ MoE 旗舰底座，擅长中文长文、行业研究与综合问答"
             }
           ]
         }
@@ -337,64 +331,28 @@
     {
       "id": "qwen",
       "name": "Qwen (通义千问)",
-      "badge": "Qwen3 / Coder / QwQ",
-      "description": "中文生态强、开源/闭源全尺寸覆盖与专用编码线",
+      "badge": "Qwen4-Max / 35B-A3B",
+      "description": "2.4T MoE、原生视觉、1M 上下文与高效开源 MoE 线",
       "series": [
         {
-          "id": "qwen-flagship",
-          "name": "旗舰与推理系列",
+          "id": "qwen4-series",
+          "name": "Qwen4 旗舰与高效系列",
           "models": [
             {
-              "id": "qwen3-max",
-              "name": "Qwen3-Max",
+              "id": "qwen4-max",
+              "name": "Qwen4-Max",
               "tier": "flagship",
               "supportedReasoning": ["low", "medium", "high"],
-              "tags": ["架构规划", "中文写作", "深度推理", "长上下文"],
-              "summary": "通义旗舰大模型，中文业务理解、长文撰写与综合分析能力强"
+              "tags": ["架构规划", "复杂编码", "长程代理", "长上下文", "多模态", "中文写作", "工具调用"],
+              "summary": "2026.11 发布 2.4T MoE 旗舰，原生视觉 + 1M 上下文，擅长复杂编码与专业工具链执行"
             },
             {
-              "id": "qwq-plus",
-              "name": "QwQ-Plus",
-              "tier": "balanced",
-              "supportedReasoning": ["medium", "high"],
-              "tags": ["深度推理", "算法数学", "高性价比"],
-              "summary": "专注推理链条，适合中文逻辑题、方案推演与代码排错"
-            }
-          ]
-        },
-        {
-          "id": "qwen-coder",
-          "name": "编程专用系列",
-          "models": [
-            {
-              "id": "qwen3-coder-plus",
-              "name": "Qwen3-Coder-Plus",
-              "tier": "balanced",
-              "supportedReasoning": ["low", "medium", "high"],
-              "tags": ["复杂编码", "长程代理", "工具调用", "高性价比"],
-              "summary": "面向代码库与 Agent 工具链优化的国产高性价比编程主力"
-            }
-          ]
-        },
-        {
-          "id": "qwen-fast",
-          "name": "轻量极速系列",
-          "models": [
-            {
-              "id": "qwen3-plus",
-              "name": "Qwen3-Plus",
-              "tier": "balanced",
-              "supportedReasoning": ["low", "medium"],
-              "tags": ["中文写作", "高性价比", "快速轻任务"],
-              "summary": "日常中文问答、总结与通用任务均衡档"
-            },
-            {
-              "id": "qwen3-flash",
-              "name": "Qwen3-Flash",
+              "id": "qwen4-35b-a3b",
+              "name": "Qwen4-35B-A3B",
               "tier": "fast",
-              "supportedReasoning": [],
-              "tags": ["快速轻任务", "低成本批量"],
-              "summary": "极速低成本轻量模型，适合批量预处理与结构化抽取"
+              "supportedReasoning": ["low", "medium", "high"],
+              "tags": ["快速轻任务", "低成本批量", "高性价比", "中文写作"],
+              "summary": "仅激活 3B 参数的高效 MoE 轻量档，本地部署与高频批处理利器"
             }
           ]
         }
@@ -403,42 +361,28 @@
     {
       "id": "glm",
       "name": "Zhipu (GLM 智谱)",
-      "badge": "GLM-4.x",
-      "description": "国产代理编码、工具调用与中文场景高性价比主力",
+      "badge": "GLM-5.4 / GLM-5",
+      "description": "Loop Transformer 深度迭代推理、3D/Shader 与高性价比 MIT 开源编码主力",
       "series": [
         {
-          "id": "glm-flagship",
-          "name": "旗舰与编程系列",
+          "id": "glm5-series",
+          "name": "GLM-5 旗舰系列",
           "models": [
             {
-              "id": "glm-4.7",
-              "name": "GLM-4.7",
+              "id": "glm-5.4",
+              "name": "GLM-5.4",
               "tier": "flagship",
               "supportedReasoning": ["low", "medium", "high"],
-              "tags": ["复杂编码", "长程代理", "工具调用", "中文写作", "高性价比"],
-              "summary": "智谱旗舰，编码套餐性价比高，适合日常持续写码与工具编排"
+              "tags": ["复杂编码", "长程代理", "前端界面", "深度推理", "中文写作", "高性价比"],
+              "summary": "2026.11 发布 Loop Transformer 旗舰，通用编码、3D/Shader 与长程执行能力突出"
             },
             {
-              "id": "glm-4.6",
-              "name": "GLM-4.6",
+              "id": "glm-5",
+              "name": "GLM-5",
               "tier": "balanced",
               "supportedReasoning": ["low", "medium", "high"],
-              "tags": ["复杂编码", "中文写作", "高性价比"],
-              "summary": "均衡实用的中文与代码主力"
-            }
-          ]
-        },
-        {
-          "id": "glm-fast",
-          "name": "轻量极速系列",
-          "models": [
-            {
-              "id": "glm-4.5-air",
-              "name": "GLM-4.5-Air",
-              "tier": "fast",
-              "supportedReasoning": [],
-              "tags": ["快速轻任务", "低成本批量", "中文写作"],
-              "summary": "低延迟轻量档，适合快速问答、简单改写与低成本批量任务"
+              "tags": ["复杂编码", "中文写作", "工具调用", "高性价比"],
+              "summary": "GLM-5 均衡主力版本"
             }
           ]
         }
@@ -447,42 +391,28 @@
     {
       "id": "kimi",
       "name": "Moonshot (Kimi)",
-      "badge": "Kimi K2",
-      "description": "长文档处理、代理工具执行与流畅中文表达",
+      "badge": "Kimi K3.1 Pro / K3.2 Flash",
+      "description": "3T 级 1M 上下文重度知识研究与极速国产推理线",
       "series": [
         {
-          "id": "kimi-flagship",
-          "name": "K2 主力与长上下文系列",
+          "id": "kimi-k3-series",
+          "name": "K3 旗舰与极速系列",
           "models": [
             {
-              "id": "kimi-k2.5",
-              "name": "Kimi K2.5",
+              "id": "kimi-k3.1-pro",
+              "name": "Kimi K3.1 Pro",
               "tier": "flagship",
               "supportedReasoning": ["low", "medium", "high"],
-              "tags": ["长上下文", "复杂编码", "长程代理", "中文写作", "多模态"],
-              "summary": "多模态与 Agent 编码兼顾，长文档阅读与中文报告整理出色"
+              "tags": ["长上下文", "复杂编码", "中文写作", "深度推理", "信息检索"],
+              "summary": "3T 级 1M 上下文旗舰，重度知识研究、金融研报与复杂代码库分析强项"
             },
             {
-              "id": "kimi-k2",
-              "name": "Kimi K2",
-              "tier": "balanced",
-              "supportedReasoning": [],
-              "tags": ["长上下文", "中文写作", "工具调用", "高性价比"],
-              "summary": "工具调用与长文本性价比高，适合文档梳理与常规编码"
-            }
-          ]
-        },
-        {
-          "id": "kimi-fast",
-          "name": "高速轻量系列",
-          "models": [
-            {
-              "id": "kimi-k2-turbo",
-              "name": "Kimi K2 Turbo",
+              "id": "kimi-k3.2-flash",
+              "name": "Kimi K3.2 Flash",
               "tier": "fast",
-              "supportedReasoning": [],
-              "tags": ["快速轻任务", "长上下文", "高性价比"],
-              "summary": "高吞吐加速版，适合快速长文检索与实时交互"
+              "supportedReasoning": ["low", "medium"],
+              "tags": ["快速轻任务", "长上下文", "中文写作", "高性价比"],
+              "summary": "2026.12 最新极速日常档，低成本高吞吐"
             }
           ]
         }
@@ -491,42 +421,20 @@
     {
       "id": "grok",
       "name": "xAI (Grok)",
-      "badge": "Grok 4 / Code",
-      "description": "强实时检索、硬核推理与超高速代码生成",
+      "badge": "Grok 4.7",
+      "description": "多小时终端代理编程、强自我校验循环与实时检索",
       "series": [
         {
-          "id": "grok-flagship",
-          "name": "旗舰推理系列",
+          "id": "grok4-series",
+          "name": "Grok 4.7 旗舰系列",
           "models": [
             {
-              "id": "grok-4",
-              "name": "Grok 4",
+              "id": "grok-4.7",
+              "name": "Grok 4.7",
               "tier": "flagship",
               "supportedReasoning": ["low", "medium", "high"],
-              "tags": ["深度推理", "信息检索", "架构规划", "复杂编码"],
-              "summary": "强推理与信息综合能力，适合技术调研、复杂问题分析与代码攻关"
-            }
-          ]
-        },
-        {
-          "id": "grok-fast",
-          "name": "极速与编码系列",
-          "models": [
-            {
-              "id": "grok-code-fast-1",
-              "name": "Grok Code Fast 1",
-              "tier": "fast",
-              "supportedReasoning": [],
-              "tags": ["复杂编码", "快速轻任务", "高性价比"],
-              "summary": "极速代码生成与重构修补，响应非常快"
-            },
-            {
-              "id": "grok-4-fast",
-              "name": "Grok 4 Fast",
-              "tier": "fast",
-              "supportedReasoning": ["low", "medium"],
-              "tags": ["快速轻任务", "信息检索", "高性价比"],
-              "summary": "高性价比高速档，适合日常检索与轻量分析"
+              "tags": ["复杂编码", "长程代理", "深度推理", "信息检索", "代码审查"],
+              "summary": "2026.09 发布主力，500K 上下文，强于重型编程（CursorBench/DeepSWE）、多小时终端代理与推理自检"
             }
           ]
         }

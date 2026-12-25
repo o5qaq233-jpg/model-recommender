@@ -4,9 +4,9 @@
 
 ## 核心特性
 
-- **按模型家族折叠勾选**：预置 8 大主流家族（OpenAI、Anthropic/Claude、Google/Gemini、DeepSeek、Qwen、Zhipu/GLM、Moonshot/Kimi、xAI/Grok），支持点击左侧小三角 `▶ / ▼` 展开/收起并**持久化记忆折叠状态**（没有某个厂商直接收起隐藏）。
-- **二级系列清晰不重复**：按系列（如通用旗舰、Codex 专用编码、推理专用、轻量极速）归类，已勾选模型旁可按需点选**使用入口/平台标签**（`Antigravity`、`Codex`、`官方 API`、`Web 网页`、`第三方中转`、`本地部署`）。
-- **可选推理强度区分**：顶部一键开关「推荐时区分推理强度」；开启后支持多档推理的模型可按需细选可用档位（不细选默认全档位可用），关闭后推荐结果只精确到入口与型号。
+- **按模型家族折叠勾选**：预置 2026 年底最新 9 大主流家族（OpenAI GPT-6、Google Gemini 4、Anthropic Claude 5、DeepSeek V4.1-Flash/V4、Tencent 腾讯混元 Hy4/Hy4.1、Qwen4、Zhipu GLM-5.4、Moonshot Kimi K3、xAI Grok 4.7），支持点击左侧小三角 `▶ / ▼` 展开/收起并**持久化记忆折叠状态**（没有某个厂商直接收起隐藏）。
+- **二级系列清晰不重复**：按系列（如 OpenAI Astra/Sol/Terra/Luna、Gemini 4 旗舰/高速执行、Claude 5 Opus/Sonnet/Haiku）归类，已勾选模型旁可按需点选**使用入口/平台标签**（`Antigravity`、`Codex`、`Workbuddy`、`官方 API`、`Web 网页`、`第三方中转`、`本地部署`）。
+- **可选推理强度区分**：顶部一键开关「推荐时区分推理强度」；支持 `Low / Medium / High / xHigh / Max / Ultra / Persistent` 细选（不细选默认全档位可用），关闭后推荐结果只精确到入口与型号。
 - **支持“语音 / 问 AI 自动帮选”与“其他自定义”一体化输入**：不清楚具体型号时，可直接在面板里点击**语音输入**或打字问 AI（如“我用的是 Codex 软件里的模型，不知道怎么选”），也可直接在 Codex / Antigravity 对话中让 AI 调用 `apply_model_selections` 自动识别并勾选；在受限沙箱 iframe 无法调麦克风时支持一键切到本地浏览器页语音输入或使用 `Win + H` 系统听写。
 - **支持“其他 / 自定义模型”**：点击「+ 手动填其他」或任意家族旁的 `+ 添加`，填入名称与分组即可即时加入（可选填推理档位、擅长标签与备注）。
 - **双端共享配置**：Antigravity 与 Codex 共读写本机 `~/.model-recommender/user-models.json`，任意一端修改立即双端同步，且**永不提交到 Git 仓库**。

@@ -242,7 +242,7 @@ server.registerTool(
       enableModelIds: z
         .array(z.string())
         .optional()
-        .describe('要勾选启用的预置模型 ID 列表（如 gpt-5.3-codex、gpt-5.4、gemini-3.1-pro）'),
+        .describe('要勾选启用的预置模型 ID 列表（如 gpt-6.3-astra、gpt-6.2-sol、gemini-4-neon、deepseek-v4.1-flash）'),
       disableModelIds: z
         .array(z.string())
         .optional()

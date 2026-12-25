@@ -36,12 +36,14 @@ description: >-
 
 ### 第 3 步：精确格式与命名规则
 
-- 如果用户在配置里为某模型勾选了 `platforms`（如 `Codex`、`Antigravity`、`官方 API`、`本地部署`），推荐时必须带出入口，格式如：
-  - `Codex · GPT-5.3-Codex (High)`
-  - `Antigravity · Gemini 3.1 Pro (Medium)`
+- 如果用户在配置里为某模型勾选了 `platforms`（如 `Codex`、`Antigravity`、`Workbuddy`、`官方 API`、`本地部署`），推荐时必须带出入口，格式如：
+  - `Codex · GPT-6.3-Astra (High)` / `Codex · GPT-6.2-Sol (Medium)`
+  - `Antigravity · Gemini 4 Neon (High)` / `Antigravity · Gemini 4 Helium (Medium)`
+  - `Workbuddy · DeepSeek-V4.1-Flash (High)` / `Workbuddy · Hunyuan Hy4.1 (Medium)`
 - 如果该模型未勾入口标签，则使用 `家族 · 模型名称`，例如：
-  - `OpenAI · GPT-5.4 (High)`
-  - `DeepSeek · DeepSeek-R1 (High)`
+  - `OpenAI · GPT-6.3-Astra (High)`
+  - `DeepSeek · DeepSeek-V4.1-Flash (High)`
+- **防时效滞后原则**：严禁凭陈旧记忆虚构已下线的旧型号（如已淘汰的旧 GPT-5/o3 等），也绝不能只看名字里的 `Flash` 就把 `DeepSeek-V4.1-Flash` 误判为低端模型；若用户提及目录外的新型号或本地客户端模型清单，优先以最新实查结果（联网检索或本地非敏感模型缓存）为准。
 - 详细的能力匹配原则、多模型协作范式和推理强度决策矩阵见 [recommendation-rubric.md](./references/recommendation-rubric.md)，遇到复杂多阶段任务时先查阅它。
 
 ### 第 4 步：结构化输出（单任务 & 搭配任务拆解）
@@ -70,7 +72,7 @@ description: >-
 3. **修改配置指令**：当用户说“配置我拥有的模型 / 修改模型清单 / 添加新模型 / 打开模型设置”时，直接调用 `open_model_settings`。
 4. **小白模糊描述 → AI 自动代选闭环**：
    - 当用户直接说（或通过配置面板语音/输入框发来）类似“我用的是 Codex 软件里的模型，但我不知道该怎么选”“我有 Antigravity 和 DeepSeek，其他都没有”“帮我把 GPT-6.3 加进去”时：
-     1. 先结合用户描述的软件/平台（如 Codex、Antigravity、ChatGPT、Claude、Gemini、DeepSeek、国产平台、本地模型等）与 `list_catalog_summary` 核对对应预置 ID；如果用户提到的型号不在预置目录里（如 `GPT-6.3`），放入 `customModels`。
+     1. 先结合用户描述的软件/平台（如 Codex、Antigravity、Workbuddy、ChatGPT、Claude、Gemini、DeepSeek、腾讯混元、国产平台、本地模型等）与 `list_catalog_summary` 核对当前在役的预置 ID；若不确定最新在役型号，先核查本地非敏感缓存（如 Codex 的 `models_cache.json`）或联网核实，绝不凭陈旧记忆乱勾已退役型号。如果用户提到的型号不在预置目录里，再放入 `customModels`。
      2. **直接调用 `apply_model_selections` 工具**为用户勾选对应模型、打上合适的入口标签（如 `["Codex"]` 或 `["Antigravity"]`）；若用户明确说“只有/其他都没有”，顺手设 `collapseOtherFamilies: true` 帮用户把无关厂商折叠隐藏。
      3. 若信息实在过于模糊（例如只说“我买了一个 AI 会员但忘了名字”），只追问 1 句最关键的问题再帮选，不要反复盘问。
      4. 勾选完成后，简明列出“刚刚已帮你勾选哪些模型、打了什么入口标签”，并提醒用户随时可在配置面板里微调（Antigravity 与 Codex 双端实时同步）。

@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "model-recommender",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "根据你实际拥有的模型清单，为单个任务或拆分后的多阶段子任务精准推荐平台、具体模型及可选推理强度；内置可折叠图形化配置面板与语音/自然语言让 AI 自动代选功能，与 Antigravity 共享本地配置。",
   "author": {
     "name": "o5qaq233-jpg"

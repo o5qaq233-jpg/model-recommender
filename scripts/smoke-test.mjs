@@ -28,7 +28,7 @@ async function run() {
   try {
     console.log('1) Testing catalog & shared store persistence...');
     const catalog = loadCatalog();
-    assert.equal(catalog.families.length, 8, 'Expected 8 preset families');
+    assert.equal(catalog.families.length, 9, 'Expected 9 preset families');
 
     const emptyProfile = buildResolvedProfile();
     assert.equal(emptyProfile.hasOwnedModels, false);
@@ -37,10 +37,10 @@ async function run() {
     const st = loadUserState();
     st.collapsedFamilies.anthropic = true;
     st.settings.preference = 'quality';
-    st.ownedModels['gpt-5.3-codex'] = {
+    st.ownedModels['gpt-6.3-astra'] = {
       enabled: true,
       platforms: ['Codex'],
-      reasoningLevels: ['medium', 'high'],
+      reasoningLevels: ['medium', 'high', 'xhigh'],
       note: '主力写代码',
     };
     saveUserState(st);
@@ -48,24 +48,24 @@ async function run() {
     const reloaded = loadUserState();
     assert.equal(reloaded.collapsedFamilies.anthropic, true);
     assert.equal(reloaded.settings.preference, 'quality');
-    assert.deepEqual(reloaded.ownedModels['gpt-5.3-codex'].platforms, ['Codex']);
+    assert.deepEqual(reloaded.ownedModels['gpt-6.3-astra'].platforms, ['Codex']);
 
     const { added } = addCustomModel({
-      name: 'GPT-6.3',
+      name: 'GPT-6.4-Preview',
       familyId: 'openai',
       platforms: ['Codex', '官方 API'],
-      supportedReasoning: ['low', 'medium', 'high', 'xhigh'],
+      supportedReasoning: ['low', 'medium', 'high', 'xhigh', 'ultra'],
       tags: ['架构规划', '复杂编码'],
       note: '手动添加新模型',
     });
-    assert.equal(added.name, 'GPT-6.3');
+    assert.equal(added.name, 'GPT-6.4-Preview');
 
     let profile = buildResolvedProfile();
     assert.equal(profile.hasOwnedModels, true);
     assert.equal(profile.ownedCount, 2);
-    const customResolved = profile.ownedModels.find((m) => m.name === 'GPT-6.3');
-    assert.ok(customResolved, 'Custom model GPT-6.3 should be in ownedModels');
-    assert.deepEqual(customResolved.availableReasoning, ['low', 'medium', 'high', 'xhigh']);
+    const customResolved = profile.ownedModels.find((m) => m.name === 'GPT-6.4-Preview');
+    assert.ok(customResolved, 'Custom model GPT-6.4-Preview should be in ownedModels');
+    assert.deepEqual(customResolved.availableReasoning, ['low', 'medium', 'high', 'xhigh', 'ultra']);
 
     // Test turning off distinguishReasoning globally
     const st2 = loadUserState();
@@ -73,7 +73,7 @@ async function run() {
     saveUserState(st2);
     profile = buildResolvedProfile();
     assert.deepEqual(
-      profile.ownedModels.find((m) => m.id === 'gpt-5.3-codex').availableReasoning,
+      profile.ownedModels.find((m) => m.id === 'gpt-6.3-astra').availableReasoning,
       [],
       'Reasoning should be empty when distinguishReasoning is false',
     );
@@ -82,20 +82,20 @@ async function run() {
     assert.equal(delRes.removed, true);
 
     const inferred = inferSelectionsFromNaturalLanguage(
-      '我用的是 Codex 软件里的模型，但我不知道该怎么选，只有这个，顺便加上 GPT-6.3',
+      '我用的是 Codex 软件里的模型，但我不知道该怎么选，只有这个，顺便加上 GPT-6.4-Preview',
     );
     assert.equal(inferred.matched, true);
-    assert.ok(inferred.proposed.enableModelIds.includes('gpt-5.3-codex'));
+    assert.ok(inferred.proposed.enableModelIds.includes('gpt-6.3-astra'));
     assert.deepEqual(inferred.proposed.platforms, ['Codex']);
     assert.equal(inferred.proposed.collapseOtherFamilies, true);
-    assert.ok(inferred.proposed.customModels.some((m) => m.name === 'GPT-6.3'));
+    assert.ok(inferred.proposed.customModels.some((m) => m.name === 'GPT-6.4-Preview'));
 
     const applied = applyModelSelections({
       ...inferred.proposed,
       replaceAll: true,
     });
-    assert.ok(applied.summary.enabledIds.includes('gpt-5.3-codex'));
-    assert.ok(applied.summary.addedCustomNames.includes('GPT-6.3'));
+    assert.ok(applied.summary.enabledIds.includes('gpt-6.3-astra'));
+    assert.ok(applied.summary.addedCustomNames.includes('GPT-6.4-Preview'));
     assert.equal(applied.state.collapsedFamilies.anthropic, true);
     console.log('   OK: store persistence, collapse memory, natural-language match & AI auto-apply passed.');
 
@@ -109,7 +109,7 @@ async function run() {
     const getRes = await fetch(`${bridge.url}api/state`);
     assert.equal(getRes.status, 200);
     const getJson = await getRes.json();
-    assert.equal(getJson.catalog.families.length, 8);
+    assert.equal(getJson.catalog.families.length, 9);
     assert.equal(getJson.state.collapsedFamilies.anthropic, true);
 
     const addRes = await fetch(`${bridge.url}api/custom-models`, {
@@ -117,7 +117,7 @@ async function run() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         model: {
-          name: 'GPT-6.3',
+          name: 'GPT-6.4-Preview',
           familyId: 'openai',
           platforms: ['Codex'],
           supportedReasoning: ['medium', 'high', 'xhigh'],
@@ -127,7 +127,7 @@ async function run() {
     assert.equal(addRes.status, 200);
     const addJson = await addRes.json();
     assert.equal(addJson.ok, true);
-    assert.equal(addJson.added.name, 'GPT-6.3');
+    assert.equal(addJson.added.name, 'GPT-6.4-Preview');
 
     const pingRes = await fetch(`${bridge.url}api/ping`, { method: 'POST' });
     assert.equal(pingRes.status, 200);
@@ -140,7 +140,7 @@ async function run() {
     assert.equal(matchRes.status, 200);
     const matchJson = await matchRes.json();
     assert.equal(matchJson.matched, true);
-    assert.ok(matchJson.proposed.enableModelIds.includes('gpt-5.3-codex'));
+    assert.ok(matchJson.proposed.enableModelIds.includes('gpt-6.3-astra'));
 
     const applyHttpRes = await fetch(`${bridge.url}api/apply-selections`, {
       method: 'POST',
@@ -215,12 +215,12 @@ async function run() {
     const applyToolCall = await client.callTool({
       name: 'apply_model_selections',
       arguments: {
-        enableModelIds: ['gpt-5.3-codex', 'gpt-5.4'],
+        enableModelIds: ['gpt-6.3-astra', 'gpt-6.2-sol'],
         platforms: ['Codex'],
         collapseOtherFamilies: true,
       },
     });
-    assert.ok(applyToolCall.structuredContent?.summary?.enabledIds?.includes('gpt-5.3-codex'));
+    assert.ok(applyToolCall.structuredContent?.summary?.enabledIds?.includes('gpt-6.3-astra'));
 
     const profileCall = await client.callTool({
       name: 'get_model_profile',
@@ -228,12 +228,12 @@ async function run() {
     });
     assert.equal(profileCall.structuredContent?.hasOwnedModels, true);
     assert.ok(
-      profileCall.structuredContent?.ownedModels.some((m) => m.name === 'GPT-6.3'),
+      profileCall.structuredContent?.ownedModels.some((m) => m.name === 'GPT-6.4-Preview'),
       'MCP server should see custom model written via browser bridge (shared config!)',
     );
     assert.ok(
       profileCall.structuredContent?.ownedModels.some(
-        (m) => m.id === 'gpt-5.3-codex' && m.platforms.includes('Codex'),
+        (m) => m.id === 'gpt-6.3-astra' && m.platforms.includes('Codex'),
       ),
       'MCP server should see models enabled by apply_model_selections',
     );

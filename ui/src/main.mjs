@@ -10,6 +10,8 @@ const REASONING_OPTIONS = [
   { id: 'high', label: 'High' },
   { id: 'xhigh', label: 'xHigh' },
   { id: 'max', label: 'Max' },
+  { id: 'ultra', label: 'Ultra' },
+  { id: 'persistent', label: 'Persistent' },
 ];
 
 const TIER_LABELS = {
